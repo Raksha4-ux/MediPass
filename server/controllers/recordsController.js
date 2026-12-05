@@ -21,23 +21,14 @@ async function createRecord(req, res) {
   }
 
   try {
-    const [patients] = await pool.execute(
-      'SELECT u.id FROM patient_profiles pp JOIN users u ON u.id = pp.user_id WHERE pp.medipass_id = ? AND u.role = ? LIMIT 1',
-      [medipassId, 'patient']
-    );
-
-    if (patients.length === 0) {
-      return res.status(404).json({ message: 'Patient not found.' });
-    }
-
     const [result] = await pool.execute(
       'INSERT INTO medical_records (patient_id, doctor_id, type, title, content) VALUES (?, ?, ?, ?, ?)',
-      [patients[0].id, req.user.id, type, title.trim(), content.trim()]
+      [req.patientId, req.user.id, type, title.trim(), content.trim()]
     );
 
     return res.status(201).json({
       id: result.insertId,
-      patient_id: patients[0].id,
+      patient_id: req.patientId,
       doctor_id: req.user.id,
       type,
       title: title.trim(),
@@ -81,18 +72,9 @@ async function getPatientRecords(req, res) {
   }
 
   try {
-    const [patients] = await pool.execute(
-      'SELECT u.id FROM patient_profiles pp JOIN users u ON u.id = pp.user_id WHERE pp.medipass_id = ? AND u.role = ? LIMIT 1',
-      [medipassId, 'patient']
-    );
-
-    if (patients.length === 0) {
-      return res.status(404).json({ message: 'Patient not found.' });
-    }
-
     const [records] = await pool.execute(
       'SELECT mr.id, mr.patient_id, mr.doctor_id, mr.type, mr.title, mr.content, mr.created_at, doctor.name AS doctor_name FROM medical_records mr JOIN users doctor ON doctor.id = mr.doctor_id WHERE mr.patient_id = ? ORDER BY mr.created_at DESC, mr.id DESC',
-      [patients[0].id]
+      [req.patientId]
     );
 
     return res.status(200).json(records);

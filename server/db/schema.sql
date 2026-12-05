@@ -75,3 +75,21 @@ CREATE TABLE IF NOT EXISTS medical_records (
   CONSTRAINT medical_records_doctor_fk
     FOREIGN KEY (doctor_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS access_grants (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  patient_id INT UNSIGNED NOT NULL,
+  doctor_id INT UNSIGNED NOT NULL,
+  status ENUM('pending', 'approved', 'denied', 'revoked') NOT NULL DEFAULT 'pending',
+  requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  responded_at TIMESTAMP NULL,
+  expires_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY access_grants_patient_doctor_status_idx (patient_id, doctor_id, status, expires_at),
+  KEY access_grants_patient_status_idx (patient_id, status, requested_at),
+  CONSTRAINT access_grants_patient_fk
+    FOREIGN KEY (patient_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT access_grants_doctor_fk
+    FOREIGN KEY (doctor_id) REFERENCES users(id) ON DELETE CASCADE
+);
