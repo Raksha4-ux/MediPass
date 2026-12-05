@@ -59,3 +59,19 @@ CREATE TABLE IF NOT EXISTS current_medications (
   CONSTRAINT current_medications_patient_fk
     FOREIGN KEY (patient_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS medical_records (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  patient_id INT UNSIGNED NOT NULL,
+  doctor_id INT UNSIGNED NOT NULL,
+  type ENUM('diagnosis', 'prescription', 'note', 'lab_report') NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  content TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY medical_records_patient_created_idx (patient_id, created_at),
+  CONSTRAINT medical_records_patient_fk
+    FOREIGN KEY (patient_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT medical_records_doctor_fk
+    FOREIGN KEY (doctor_id) REFERENCES users(id) ON DELETE CASCADE
+);
