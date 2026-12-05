@@ -109,3 +109,19 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   CONSTRAINT audit_logs_patient_fk
     FOREIGN KEY (patient_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS emergency_access_logs (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  responder_id INT UNSIGNED NOT NULL,
+  patient_id INT UNSIGNED NOT NULL,
+  reason TEXT NOT NULL,
+  started_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at DATETIME NOT NULL,
+  ip_address VARCHAR(45) NULL,
+  PRIMARY KEY (id),
+  KEY emergency_access_patient_started_idx (patient_id, started_at),
+  CONSTRAINT emergency_access_responder_fk
+    FOREIGN KEY (responder_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT emergency_access_patient_fk
+    FOREIGN KEY (patient_id) REFERENCES users(id) ON DELETE CASCADE
+);
