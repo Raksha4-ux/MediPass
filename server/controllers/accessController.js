@@ -1,4 +1,5 @@
 const pool = require('../db/pool');
+const logAudit = require('../utils/audit');
 
 const MEDIPASS_ID_PATTERN = /^MP-[A-Z0-9]{8}$/;
 const MAX_GRANT_DURATION_HOURS = 87600;
@@ -54,6 +55,14 @@ async function requestAccess(req, res) {
     );
     await connection.commit();
     transactionStarted = false;
+
+    await logAudit({
+      actorId: req.user.id,
+      patientId,
+      action: 'REQUEST_ACCESS',
+      resource: `access_grant:${result.insertId}`,
+      ip: req.ip,
+    });
 
     return res.status(201).json({
       id: result.insertId,
@@ -138,6 +147,14 @@ async function respondToRequest(req, res) {
       return res.status(409).json({ message: 'Access request has already been answered.' });
     }
 
+    await logAudit({
+      actorId: req.user.id,
+      patientId: req.user.id,
+      action: action === 'approve' ? 'APPROVE_ACCESS' : 'DENY_ACCESS',
+      resource: `access_grant:${req.params.id}`,
+      ip: req.ip,
+    });
+
     const [updatedGrants] = await pool.execute(
       'SELECT id, patient_id, doctor_id, status, requested_at, responded_at, expires_at, created_at FROM access_grants WHERE id = ? AND patient_id = ? LIMIT 1',
       [req.params.id, req.user.id]
@@ -172,6 +189,14 @@ async function revokeGrant(req, res) {
       }
       return res.status(409).json({ message: 'Only an approved grant can be revoked.' });
     }
+
+    await logAudit({
+      actorId: req.user.id,
+      patientId: req.user.id,
+      action: 'REVOKE_ACCESS',
+      resource: `access_grant:${req.params.id}`,
+      ip: req.ip,
+    });
 
     const [grants] = await pool.execute(
       'SELECT id, patient_id, doctor_id, status, requested_at, responded_at, expires_at, created_at FROM access_grants WHERE id = ? AND patient_id = ? LIMIT 1',

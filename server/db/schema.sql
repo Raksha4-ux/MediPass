@@ -93,3 +93,19 @@ CREATE TABLE IF NOT EXISTS access_grants (
   CONSTRAINT access_grants_doctor_fk
     FOREIGN KEY (doctor_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  actor_id INT UNSIGNED NOT NULL,
+  patient_id INT UNSIGNED NOT NULL,
+  action VARCHAR(50) NOT NULL,
+  resource VARCHAR(255) NOT NULL,
+  ip_address VARCHAR(45) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY audit_logs_patient_created_idx (patient_id, created_at),
+  CONSTRAINT audit_logs_actor_fk
+    FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT audit_logs_patient_fk
+    FOREIGN KEY (patient_id) REFERENCES users(id) ON DELETE CASCADE
+);

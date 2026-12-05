@@ -1,4 +1,5 @@
 const pool = require('../db/pool');
+const logAudit = require('../utils/audit');
 
 const RECORD_TYPES = new Set(['diagnosis', 'prescription', 'note', 'lab_report']);
 const MEDIPASS_ID_PATTERN = /^MP-[A-Z0-9]{8}$/;
@@ -25,6 +26,14 @@ async function createRecord(req, res) {
       'INSERT INTO medical_records (patient_id, doctor_id, type, title, content) VALUES (?, ?, ?, ?, ?)',
       [req.patientId, req.user.id, type, title.trim(), content.trim()]
     );
+
+    await logAudit({
+      actorId: req.user.id,
+      patientId: req.patientId,
+      action: 'ADD_RECORD',
+      resource: `medical_record:${result.insertId}`,
+      ip: req.ip,
+    });
 
     return res.status(201).json({
       id: result.insertId,
@@ -76,6 +85,14 @@ async function getPatientRecords(req, res) {
       'SELECT mr.id, mr.patient_id, mr.doctor_id, mr.type, mr.title, mr.content, mr.created_at, doctor.name AS doctor_name FROM medical_records mr JOIN users doctor ON doctor.id = mr.doctor_id WHERE mr.patient_id = ? ORDER BY mr.created_at DESC, mr.id DESC',
       [req.patientId]
     );
+
+    await logAudit({
+      actorId: req.user.id,
+      patientId: req.patientId,
+      action: 'VIEW_RECORDS',
+      resource: `medical_records:${req.patientId}`,
+      ip: req.ip,
+    });
 
     return res.status(200).json(records);
   } catch (error) {

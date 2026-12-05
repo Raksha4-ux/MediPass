@@ -6,6 +6,7 @@ const meRoutes = require('./routes/me');
 const patientRoutes = require('./routes/patient');
 const recordsRoutes = require('./routes/records');
 const accessRoutes = require('./routes/access');
+const auditRoutes = require('./routes/audit');
 
 const app = express();
 app.use(cors());
@@ -15,6 +16,7 @@ app.use('/me', meRoutes);
 app.use('/patient', patientRoutes);
 app.use('/records', recordsRoutes);
 app.use('/access', accessRoutes);
+app.use('/audit', auditRoutes);
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
