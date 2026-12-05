@@ -3,12 +3,14 @@ const express = require('express');
 const cors = require('cors');
 const authRoutes = require('./routes/auth');
 const meRoutes = require('./routes/me');
+const patientRoutes = require('./routes/patient');
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 app.use('/auth', authRoutes);
 app.use('/me', meRoutes);
+app.use('/patient', patientRoutes);
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 

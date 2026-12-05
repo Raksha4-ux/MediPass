@@ -12,3 +12,50 @@ CREATE TABLE IF NOT EXISTS users (
   PRIMARY KEY (id),
   UNIQUE KEY users_email_unique (email)
 );
+
+CREATE TABLE IF NOT EXISTS patient_profiles (
+  user_id INT UNSIGNED NOT NULL,
+  medipass_id VARCHAR(11) NOT NULL,
+  blood_group VARCHAR(10) NULL,
+  dob DATE NULL,
+  emergency_contact_name VARCHAR(255) NULL,
+  emergency_contact_phone VARCHAR(50) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id),
+  UNIQUE KEY patient_profiles_medipass_id_unique (medipass_id),
+  CONSTRAINT patient_profiles_user_fk
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS allergies (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  patient_id INT UNSIGNED NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY allergies_patient_id_idx (patient_id),
+  CONSTRAINT allergies_patient_fk
+    FOREIGN KEY (patient_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS conditions (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  patient_id INT UNSIGNED NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY conditions_patient_id_idx (patient_id),
+  CONSTRAINT conditions_patient_fk
+    FOREIGN KEY (patient_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS current_medications (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  patient_id INT UNSIGNED NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY current_medications_patient_id_idx (patient_id),
+  CONSTRAINT current_medications_patient_fk
+    FOREIGN KEY (patient_id) REFERENCES users(id) ON DELETE CASCADE
+);

@@ -1,9 +1,20 @@
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const pool = require('../db/pool');
 
 const REGISTERABLE_ROLES = new Set(['patient', 'doctor']);
 const SALT_ROUNDS = 10;
+const MEDIPASS_ID_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+
+// Generate the random suffix used by a patient's MediPass ID.
+function createMediPassId() {
+  let suffix = '';
+  for (let index = 0; index < 8; index += 1) {
+    suffix += MEDIPASS_ID_ALPHABET[crypto.randomInt(MEDIPASS_ID_ALPHABET.length)];
+  }
+  return `MP-${suffix}`;
+}
 
 // Create a patient or doctor account after validating and hashing the password.
 async function register(req, res) {
@@ -28,12 +39,51 @@ async function register(req, res) {
     return res.status(400).json({ message: 'Password must be at least 8 characters long.' });
   }
 
+  let connection;
+  let transactionStarted = false;
+  let duplicateEmail = false;
+
   try {
     const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-    const [result] = await pool.execute(
-      'INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)',
-      [name.trim(), email.trim(), passwordHash, role]
-    );
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+    transactionStarted = true;
+
+    let result;
+    try {
+      [result] = await connection.execute(
+        'INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)',
+        [name.trim(), email.trim(), passwordHash, role]
+      );
+    } catch (error) {
+      if (error.code === 'ER_DUP_ENTRY') duplicateEmail = true;
+      throw error;
+    }
+
+    if (role === 'patient') {
+      let profileCreated = false;
+
+      // Retry only when a generated ID collides with the unique index.
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        try {
+          await connection.execute(
+            'INSERT INTO patient_profiles (user_id, medipass_id) VALUES (?, ?)',
+            [result.insertId, createMediPassId()]
+          );
+          profileCreated = true;
+          break;
+        } catch (error) {
+          if (error.code !== 'ER_DUP_ENTRY') throw error;
+        }
+      }
+
+      if (!profileCreated) {
+        throw new Error('Unable to generate a unique MediPass ID.');
+      }
+    }
+
+    await connection.commit();
+    transactionStarted = false;
 
     return res.status(201).json({
       id: result.insertId,
@@ -42,12 +92,22 @@ async function register(req, res) {
       role,
     });
   } catch (error) {
-    if (error.code === 'ER_DUP_ENTRY') {
+    if (transactionStarted && connection) {
+      try {
+        await connection.rollback();
+      } catch (rollbackError) {
+        console.error('Registration rollback failed:', rollbackError);
+      }
+    }
+
+    if (duplicateEmail) {
       return res.status(409).json({ message: 'An account with that email already exists.' });
     }
 
     console.error('Registration failed:', error);
     return res.status(500).json({ message: 'Unable to register account.' });
+  } finally {
+    if (connection) connection.release();
   }
 }
 
