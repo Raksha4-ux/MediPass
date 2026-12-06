@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import { useAuth } from './context/AuthContext';
 import Dashboard from './pages/Dashboard';
+import DoctorDashboard from './pages/DoctorDashboard';
 import Login from './pages/Login';
 import PatientDashboard from './pages/PatientDashboard';
 import Register from './pages/Register';
@@ -18,7 +19,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route element={<ProtectedRoute allowedRole="patient" />}><Route path="/patient" element={<PatientDashboard />} /></Route>
-      <Route element={<ProtectedRoute allowedRole="doctor" />}><Route path="/doctor" element={<Dashboard role="doctor" />} /></Route>
+      <Route element={<ProtectedRoute allowedRole="doctor" />}><Route path="/doctor" element={<DoctorDashboard />} /></Route>
       <Route element={<ProtectedRoute allowedRole="responder" />}><Route path="/responder" element={<Dashboard role="responder" />} /></Route>
       <Route path="*" element={<HomeRedirect />} />
     </Routes>
