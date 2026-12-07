@@ -159,6 +159,17 @@ function PatientDashboard() {
     event.preventDefault();
     const name = newItems[category].trim();
     if (!name) return;
+
+    const alreadyExists = (medicalLists[category] || []).some(
+      (item) => item.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase()
+    );
+    if (alreadyExists) {
+      const itemLabel = { allergies: 'allergy', conditions: 'condition', medications: 'medication' }[category];
+      setActionError(`That ${itemLabel} is already on your list.`);
+      setActionSuccess('');
+      return;
+    }
+
     setBusyAction(category);
     setActionError('');
     setActionSuccess('');
